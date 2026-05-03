@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'register.dart';
 import 'dashboard.dart';
-import 'data/user_data.dart';
 import 'petugas/dashboard_petugas.dart';
 
 class LoginPage extends StatelessWidget {
@@ -196,8 +199,8 @@ class LoginPage extends StatelessWidget {
     );
   }
 
-  // ===== LOGIN LOGIC =====
-  void _handleLogin(BuildContext context) {
+  // ===== LOGIN API =====
+  Future<void> _handleLogin(BuildContext context) async {
     String usernameEmail = usernameEmailController.text.trim();
     String password = passwordController.text;
 
@@ -206,45 +209,50 @@ class LoginPage extends StatelessWidget {
       return;
     }
 
-    var user = users.firstWhere(
-      (u) =>
-          (u["username"] == usernameEmail) &&
-          (u["password"] == password),
-      orElse: () => {},
+    final response = await http.post(
+      Uri.parse('http://10.0.2.2:3000/login'),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+  "email": usernameEmail,
+  "password": password,
+}),
     );
 
-    if (user.isEmpty) {
-      _showSnackbar(context, "Login gagal");
-      return;
-    }
+final data = jsonDecode(response.body);
 
-    String role = user["role"];
-    String username = user["username"];
-    String nomor = user["nomor"];
+if (data['status'] == 'success') {
 
-    String displayName =
-        username[0].toUpperCase() + username.substring(1);
+  // 🔥 SIMPAN LOGIN
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool('isLogin', true);
+  await prefs.setString('nama', data['nama']);
+  await prefs.setString('role', data['role']);
 
-    if (role == "petugas") {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const DashboardPetugas(),
+  if (data['role'] == 'admin' || data['role'] == 'petugas') {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DashboardPetugas(
+          nama: data['nama'],
         ),
-      );
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => DashboardPage(
-            username: displayName,
-            nomor: nomor,
-          ),
+      ),
+    );
+  } else {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DashboardPage(
+          username: data['nama'], // 🔥 FIX DI SINI
+          nomor: data['id'].toString().padLeft(3, '0'),
         ),
-      );
-    }
+      ),
+    );
   }
 
+} else {
+  _showSnackbar(context, "Login gagal");
+}
+  }
   void _showSnackbar(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));

@@ -7,7 +7,12 @@ import 'akun_page.dart';
 const primaryColor = Color(0xFF4CAF50);
 
 class DashboardPetugas extends StatefulWidget {
-  const DashboardPetugas({super.key});
+  final String nama;
+
+  const DashboardPetugas({
+    super.key,
+    required this.nama,
+  });
 
   @override
   State<DashboardPetugas> createState() => _DashboardPetugasState();
@@ -89,22 +94,22 @@ class _DashboardPetugasState extends State<DashboardPetugas> {
 
                 const SizedBox(width: 10),
 
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Sarah",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Text(
-                      "Petugas BankTrash",
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                  ],
-                ),
+                Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    Text(
+      widget.nama, // 🔥 DINAMIS DARI LOGIN
+      style: const TextStyle(
+        fontWeight: FontWeight.bold,
+        color: Colors.white,
+      ),
+    ),
+    const Text(
+      "Petugas BankTrash",
+      style: TextStyle(color: Colors.white70),
+    ),
+  ],
+),
 
                 const Spacer(),
 

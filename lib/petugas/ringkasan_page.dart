@@ -161,9 +161,13 @@ class RingkasanPage extends StatelessWidget {
                         ),
                       );
 
-                      Navigator.pushAndRemoveUntil(
+  Navigator.pushAndRemoveUntil(
   context,
-  MaterialPageRoute(builder: (_) => const DashboardPetugas()),
+  MaterialPageRoute(
+    builder: (_) => DashboardPetugas(
+      nama: user["nama"] ?? "",
+    ),
+  ),
   (route) => false,
 );
                     },

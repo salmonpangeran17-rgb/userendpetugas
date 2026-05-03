@@ -4,6 +4,25 @@ import 'hasil_simpan_page.dart';
 import 'riwayat_page.dart';
 import 'data/user_data.dart';
 import 'profil_page.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+// UNTUK BIASA (plastik, kertas, dll)
+Future<List> fetchHarga(String jenis) async {
+  final response = await http.get(
+    Uri.parse('http://10.0.2.2:3000/harga/$jenis'),
+  );
+
+  return jsonDecode(response.body);
+}
+
+// UNTUK LAINNYA (pakai sub)
+Future<List> fetchHargaSub(String jenis, String sub) async {
+  final response = await http.get(
+    Uri.parse('http://10.0.2.2:3000/harga/$jenis/$sub'),
+  );
+
+  return jsonDecode(response.body);
+}
 class DashboardPage extends StatefulWidget {
   final String username;
   final String nomor;
@@ -331,7 +350,7 @@ onPressed: () {
             ),
           ),
           _item(
-            'Logam',
+            'Logam dan besi ',
             'barang yang sudah tidak di gunakan',
             Icons.settings_outlined,
             onTap: () => Navigator.push(
@@ -392,32 +411,50 @@ onPressed: () {
       return Column(
         children: [
           _item(
-            'Peralatan Komunikasi',
-            'Smartphone, Radio, Telepon',
-            Icons.phone_android,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const OthersDetailPage()),
-            ),
-          ),
-          _item(
-            'Rumah Tangga Kecil',
-            'Mixer, Setrika, Blender',
-            Icons.kitchen,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const OthersDetailPage()),
-            ),
-          ),
-          _item(
-            'Limbah Baterai',
-            'Baterai AA, AAA, Aki',
-            Icons.battery_alert,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const OthersDetailPage()),
-            ),
-          ),
+  'Peralatan Komunikasi',
+  'Smartphone, Radio, Telepon',
+  Icons.phone_android,
+  onTap: () => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const OthersDetailPage(
+        jenis: "elektronik",
+        sub: "komunikasi",
+        title: "Peralatan Komunikasi",
+      ),
+    ),
+  ),
+),
+         _item(
+  'Rumah Tangga Kecil',
+  'Mixer, Setrika, Blender',
+  Icons.kitchen,
+  onTap: () => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const OthersDetailPage(
+        jenis: "elektronik",
+        sub: "rumah_tangga",
+        title: "Rumah Tangga Kecil",
+      ),
+    ),
+  ),
+),
+         _item(
+  'Lainnya',
+  'barang bekas lainya ',
+  Icons.battery_alert,
+  onTap: () => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const OthersDetailPage(
+        jenis: "lain",
+        sub: "lainnya",
+        title: "lainnya",
+      ),
+    ),
+  ),
+),
         ],
       );
     }
@@ -606,20 +643,28 @@ class PlasticDetailPage extends StatelessWidget {
       body: Column(
         children: [
           const Divider(color: Colors.green, thickness: 2),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _priceItem('PET (Botol air mineral)', '4000'),
-                _priceItem('HDPE : (Botol sabun)', '3000'),
-                _priceItem('PVC : (Pipa, kabel)', '2000'),
-                _priceItem('LDPE : (Kantong kresek)', '3500'),
-                _priceItem('PP : (Tutup botol, sedotan)', '2500'),
-                _priceItem('PS : (Styrofoam, tempat makanan)', '1500'),
-                _priceItem('Plastik campur : (Bungkus sachet)', '1000'),
-              ],
-            ),
-          ),
+         Expanded(
+  child: FutureBuilder(
+    future: fetchHarga("plastik"),
+    builder: (context, snapshot) {
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final data = snapshot.data as List;
+
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: data.map((item) {
+          return _priceItem(
+            item['nama'],
+            item['harga'].toString(),
+          );
+        }).toList(),
+      );
+    },
+  ),
+),
           _buildBottomButtons(context),
         ],
       ),
@@ -650,18 +695,28 @@ class PaperDetailPage extends StatelessWidget {
       body: Column(
         children: [
           const Divider(color: Colors.green, thickness: 2),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _priceItem('Kardus', '4000'),
-                _priceItem('Kertas HVS', '3000'),
-                _priceItem('Majalah', '3000'),
-                _priceItem('Kertas bekas', '3000'),
-                _priceItem('Duplex', '3000'),
-              ],
-            ),
-          ),
+Expanded(
+  child: FutureBuilder(
+    future: fetchHarga("kertas"),
+    builder: (context, snapshot) {
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final data = snapshot.data as List;
+
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: data.map((item) {
+          return _priceItem(
+            item['nama'],
+            item['harga'].toString(),
+          );
+        }).toList(),
+      );
+    },
+  ),
+),
           _buildBottomButtons(context),
         ],
       ),
@@ -678,7 +733,7 @@ class MetalDetailPage extends StatelessWidget {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
-          'Jenis Sampah logam',
+          'Jenis Sampah logam dan besi',
           style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -692,19 +747,28 @@ class MetalDetailPage extends StatelessWidget {
       body: Column(
         children: [
           const Divider(color: Colors.green, thickness: 2),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _priceItem('Besi', '4000'),
-                _priceItem('Aluminium', '3000'),
-                _priceItem('Tembaga', '2000'),
-                _priceItem('Kuningan', '3500'),
-                _priceItem('Seng', '2500'),
-                _priceItem('Kaleng', '1500'),
-              ],
-            ),
-          ),
+ Expanded(
+  child: FutureBuilder(
+    future: fetchHarga("logam"),
+    builder: (context, snapshot) {
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final data = snapshot.data as List;
+
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: data.map((item) {
+          return _priceItem(
+            item['nama'],
+            item['harga'].toString(),
+          );
+        }).toList(),
+      );
+    },
+  ),
+),
           _buildBottomButtons(context),
         ],
       ),
@@ -735,17 +799,28 @@ class GlassDetailPage extends StatelessWidget {
       body: Column(
         children: [
           const Divider(color: Colors.green, thickness: 2),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _priceItem('Botol kaca', '4000'),
-                _priceItem('Gelas kaca', '3000'),
-                _priceItem('Piring Kaca', '3000'),
-                _priceItem('Pecahan kaca', '3000'),
-              ],
-            ),
-          ),
+ Expanded(
+  child: FutureBuilder(
+    future: fetchHarga("kaca"),
+    builder: (context, snapshot) {
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final data = snapshot.data as List;
+
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: data.map((item) {
+          return _priceItem(
+            item['nama'],
+            item['harga'].toString(),
+          );
+        }).toList(),
+      );
+    },
+  ),
+),
           _buildBottomButtons(context),
         ],
       ),
@@ -778,17 +853,28 @@ class FoodWasteDetailPage extends StatelessWidget {
       body: Column(
         children: [
           const Divider(color: Colors.green, thickness: 2),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _priceItem('Nasi', '1000'),
-                _priceItem('Buah-buahan', '2000'),
-                _priceItem('Sayuran', '1300'),
-                _priceItem('Sampah dapur', '1000'),
-              ],
-            ),
-          ),
+Expanded(
+  child: FutureBuilder(
+    future: fetchHarga("makanan"),
+    builder: (context, snapshot) {
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final data = snapshot.data as List;
+
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: data.map((item) {
+          return _priceItem(
+            item['nama'],
+            item['harga'].toString(),
+          );
+        }).toList(),
+      );
+    },
+  ),
+),
           _buildBottomButtons(context),
         ],
       ),
@@ -819,17 +905,28 @@ class GardenWasteDetailPage extends StatelessWidget {
       body: Column(
         children: [
           const Divider(color: Colors.green, thickness: 2),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _priceItem('Potongan rumput', '1000'),
-                _priceItem('Daun kering', '2000'),
-                _priceItem('Ranting pohon', '1300'),
-                _priceItem('Tanaman mati', '1000'),
-              ],
-            ),
-          ),
+Expanded(
+  child: FutureBuilder(
+    future: fetchHarga("kebun"),
+    builder: (context, snapshot) {
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final data = snapshot.data as List;
+
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: data.map((item) {
+          return _priceItem(
+            item['nama'],
+            item['harga'].toString(),
+          );
+        }).toList(),
+      );
+    },
+  ),
+),
           _buildBottomButtons(context),
         ],
       ),
@@ -860,17 +957,28 @@ class WoodWasteDetailPage extends StatelessWidget {
       body: Column(
         children: [
           const Divider(color: Colors.green, thickness: 2),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _priceItem('Serbuk gergaji', '1000'),
-                _priceItem('Potongan kayu', '2000'),
-                _priceItem('Kulit kayu', '1300'),
-                _priceItem('Kayu lapuk', '1000'),
-              ],
-            ),
-          ),
+Expanded(
+  child: FutureBuilder(
+    future: fetchHarga("kayu"),
+    builder: (context, snapshot) {
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final data = snapshot.data as List;
+
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: data.map((item) {
+          return _priceItem(
+            item['nama'],
+            item['harga'].toString(),
+          );
+        }).toList(),
+      );
+    },
+  ),
+),
           _buildBottomButtons(context),
         ],
       ),
@@ -878,49 +986,45 @@ class WoodWasteDetailPage extends StatelessWidget {
   }
 }
 
-// --- DETAIL PAGE LAINNYA ---
-
 class OthersDetailPage extends StatelessWidget {
-  const OthersDetailPage({super.key});
+  final String jenis;
+  final String sub;
+  final String title;
+
+  const OthersDetailPage({
+    super.key,
+    required this.jenis,
+    required this.sub,
+    required this.title,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text(
-          'Jenis Sampah Lainya',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.green),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: Column(
-        children: [
-          const Divider(color: Colors.green, thickness: 2),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _priceItem('PERALATAN KOMUNIKASI', '4000'),
-                _priceItem('PERALATAN RUMAH TANGGA KECIL', '3000'),
-                _priceItem('PERALATAN RUMAH TANGGA BESAR', '3000'),
-                _priceItem('LIMBAH BATERAI', '3000'),
-              ],
-            ),
-          ),
-          _buildBottomButtons(context),
-        ],
+      appBar: AppBar(title: Text(title)),
+      body: FutureBuilder(
+        future: fetchHargaSub(jenis, sub),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final data = snapshot.data as List;
+
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: data.map((item) {
+              return _priceItem(
+                item['nama'],
+                item['harga'].toString(),
+              );
+            }).toList(),
+          );
+        },
       ),
     );
   }
 }
-
 // --- HELPER WIDGETS ---
 Map<String, int> jumlahKg = {};
 

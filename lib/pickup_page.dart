@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'pilih_sampah_page.dart'; // Pastikan file ini sudah dibuat
+import 'pilih_sampah_page.dart'; 
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PickupPage extends StatefulWidget {
   final String username; // Menambahkan variabel untuk nama user
@@ -11,16 +12,51 @@ class PickupPage extends StatefulWidget {
 }
 
 class _PickupPageState extends State<PickupPage> {
-  // Deklarasi controller untuk mengambil teks dari alamat
-  final TextEditingController alamatController = TextEditingController();
 
+  final TextEditingController alamatController = TextEditingController();
+  final TextEditingController catatanController = TextEditingController();
+
+  // 🔥 TAMBAHKAN INI
+  String? selectedKecamatan;
+  String? selectedDesa;
+
+  // 🔥 TAMBAHKAN INI JUGA
+  Map<String, List<String>> dataNgawi = {
+    "Pangkur": [
+      "Pangkur",
+      "Bendo",
+      "Cengkok",
+      "Gandri",
+    ],
+    "Karangjati": [
+      "Karangjati",
+      "Campurasri",
+      "Danguk",
+    ],
+  };
+  String? alamatTersimpan;
+@override
+void initState() {
+  super.initState();
+  loadAlamat();
+}
+
+Future<void> loadAlamat() async {
+  final prefs = await SharedPreferences.getInstance();
+  setState(() {
+    alamatTersimpan = prefs.getString('alamat_terakhir');
+  });
+}
+Future<void> simpanAlamat(String alamat) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('alamat_terakhir', alamat);
+}
   @override
   void dispose() {
-    // Menghapus controller saat page ditutup untuk menghemat memori
     alamatController.dispose();
+    catatanController.dispose();
     super.dispose();
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -151,7 +187,52 @@ class _PickupPageState extends State<PickupPage> {
               ],
             ),
             const SizedBox(height: 15),
+// 🔽 KECAMATAN
+DropdownButton<String>(
+  hint: Text("Pilih Kecamatan"),
+  value: selectedKecamatan,
+  isExpanded: true,
+  items: dataNgawi.keys.map((kec) {
+    return DropdownMenuItem(
+      value: kec,
+      child: Text(kec),
+    );
+  }).toList(),
+  onChanged: (value) {
+    setState(() {
+      selectedKecamatan = value;
+      selectedDesa = null;
+    });
+  },
+),
 
+const SizedBox(height: 10),
+
+// 🔽 DESA
+DropdownButton<String>(
+  hint: Text("Pilih Desa"),
+  value: selectedDesa,
+  isExpanded: true,
+  items: selectedKecamatan == null
+      ? []
+      : dataNgawi[selectedKecamatan]!.map((desa) {
+          return DropdownMenuItem(
+            value: desa,
+            child: Text(desa),
+          );
+        }).toList(),
+  onChanged: (value) {
+    setState(() {
+      selectedDesa = value;
+
+      // 🔥 AUTO ISI ALAMAT
+      if (selectedDesa != null && selectedKecamatan != null) {
+        alamatController.text =
+            "$selectedDesa, $selectedKecamatan, Ngawi";
+      }
+    });
+  },
+),
             // MENGGUNAKAN GAMBAR (PICT) SEBAGAI PETA
             Container(
               height: 250,
@@ -190,15 +271,16 @@ class _PickupPageState extends State<PickupPage> {
               ],
             ),
             const SizedBox(height: 10),
-            TextField(
-              maxLines: 4,
-              decoration: InputDecoration(
-                hintText: 'Detail Lainnya (Cth: Blok / Unit., Patokan)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
-              ),
-            ),
+         TextField(
+  controller: catatanController,
+  maxLines: 4,
+  decoration: InputDecoration(
+    hintText: 'Detail Lainnya (Cth: Blok / Unit., Patokan)',
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(15),
+    ),
+  ),
+),
             const SizedBox(height: 20),
             Row(
               children: [
@@ -218,31 +300,35 @@ class _PickupPageState extends State<PickupPage> {
                   ),
                 ),
                 const SizedBox(width: 15),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => PilihSampahPage(
-                            username: widget.username,
-                            alamat: alamatController.text, // Mengirim alamat yang diketik
-                          ),
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    child: const Text(
-                      'berikutnya',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ),
+             Expanded(
+  child: ElevatedButton(
+    onPressed: () async {
+      await simpanAlamat(alamatController.text); // 🔥 SIMPAN
+     
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PilihSampahPage(
+            username: widget.username,
+            alamat: alamatController.text,
+            catatan: catatanController.text,
+          ),
+        ),
+      );
+    },
+    style: ElevatedButton.styleFrom(
+      backgroundColor: Colors.green,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+    ),
+    child: const Text(
+      'berikutnya',
+      style: TextStyle(color: Colors.white),
+    ),
+  ),
+),
               ],
             ),
           ],

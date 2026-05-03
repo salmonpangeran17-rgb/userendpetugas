@@ -4,11 +4,13 @@ import 'package:user/mencari_petugas_page.dart';
 class PilihSampahPage extends StatefulWidget {
   final String username;
   final String alamat;
+  final String catatan;
 
   const PilihSampahPage({
     super.key,
     required this.username,
     required this.alamat,
+    required this.catatan,
   });
 
   @override
@@ -16,10 +18,18 @@ class PilihSampahPage extends StatefulWidget {
 }
 
 class _PilihSampahPageState extends State<PilihSampahPage> {
-  // Variabel untuk menyimpan pilihan checkbox
+  late TextEditingController catatanController; 
   bool isOrganik = false;
   bool isAnorganik = false;
   bool isLainnya = false;
+@override
+void initState() {
+  super.initState();
+
+  catatanController = TextEditingController(
+    text: widget.catatan,
+  );
+}
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +45,7 @@ class _PilihSampahPageState extends State<PilihSampahPage> {
             color: Colors.green.shade50,
             borderRadius: BorderRadius.circular(20),
           ),
+          
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -51,6 +62,7 @@ class _PilihSampahPageState extends State<PilihSampahPage> {
                       color: Colors.black,
                     ),
                   ),
+                  
                   const Text(
                     'daur ulang sampahmu yuk!',
                     style: TextStyle(fontSize: 10, color: Colors.black54),
@@ -134,6 +146,8 @@ class _PilihSampahPageState extends State<PilihSampahPage> {
             ),
             const SizedBox(height: 8),
             TextField(
+              controller: catatanController,
+              
               decoration: InputDecoration(
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(20),
@@ -189,8 +203,13 @@ class _PilihSampahPageState extends State<PilihSampahPage> {
         ),
       ),
     );
+    
   }
-
+@override
+void dispose() {
+  catatanController.dispose();
+  super.dispose();
+}
   Widget _buildCategoryItem(
     String title,
     String imagePath,

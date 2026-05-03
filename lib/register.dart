@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'login.dart';
-import 'data/user_data.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -17,15 +18,6 @@ class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController confirmPasswordController = TextEditingController();
 
   String selectedRole = "user";
-
-  // 🔥 counter nomor otomatis
-  static int nomorCounter = 1;
-
-  String generateNomor() {
-    String nomor = nomorCounter.toString().padLeft(3, '0');
-    nomorCounter++;
-    return nomor;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,48 +192,62 @@ Container(
     );
   }
 
-   // 🔥 FINAL REGISTER LOGIC
-  void _handleRegister(BuildContext context) {
-    String username = usernameController.text.trim();
-    String password = passwordController.text;
-    String confirmPassword = confirmPasswordController.text;
+  void _handleRegister(BuildContext context) async {
+  String username = usernameController.text.trim();
+  String email = emailController.text.trim();
+  String phone = phoneController.text.trim();
+  String password = passwordController.text;
+  String confirmPassword = confirmPasswordController.text;
 
-    if (username.isEmpty || password.isEmpty) {
-      _showSnackbar(context, 'Isi semua data');
-      return;
-    }
-
-    if (password != confirmPassword) {
-      _showSnackbar(context, 'Password tidak sama');
-      return;
-    }
-
-    // 🔥 nomor otomatis
-    String nomorUser = generateNomor();
-
-    // 🔥 simpan data
-    users.add({
-      "username": username,
-      "password": password,
-      "role": selectedRole,
-      "nomor": nomorUser,
-    });
-
-    _showSnackbar(context, 'Registrasi berhasil, silakan login');
-
-    // 🔥 pindah ke login
-    Future.delayed(const Duration(seconds: 1), () {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => LoginPage(),
-        ),
-      );
-    });
+  // 🔥 VALIDASI SEMUA FIELD
+  if (username.isEmpty || email.isEmpty || phone.isEmpty || password.isEmpty) {
+    _showSnackbar(context, 'Isi semua data');
+    return;
   }
 
-  void _showSnackbar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+  // 🔥 VALIDASI EMAIL
+  if (!email.contains('@')) {
+    _showSnackbar(context, 'Email tidak valid');
+    return;
   }
+
+  // 🔥 VALIDASI PASSWORD
+  if (password != confirmPassword) {
+    _showSnackbar(context, 'Password tidak sama');
+    return;
+  }
+   final response = await http.post(
+  Uri.parse('http://10.0.2.2:3000/register'),
+  headers: {"Content-Type": "application/json"},
+  body: jsonEncode({
+    "nama": username,
+    "email": emailController.text,
+    "password": password,
+    "role": selectedRole,
+    "nomor_hp": phoneController.text,
+  }),
+);
+
+final data = jsonDecode(response.body);
+
+if (data['status'] == 'success') {
+  _showSnackbar(context, 'Registrasi berhasil');
+
+  Future.delayed(const Duration(seconds: 1), () {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => LoginPage()),
+    );
+  });
+
+} else {
+  _showSnackbar(context, 'Register gagal');
+}
+
+}
+
+void _showSnackbar(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(message)));
+}
 }
